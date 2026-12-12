@@ -1,0 +1,25 @@
+ .stApp {background: radial-gradient(ellipse at 85% 0%, #172B48 0%, #080F1E 48%, #080F1E 100%);}
+.block-container {max-width: 1380px; padding-top: 3.2rem; padding-bottom: 2rem;}
+[data-testid="stSidebar"] {background: linear-gradient(180deg,#14233A,#0A1324); border-right:1px solid #26364E;}
+[data-testid="stHeader"] {background: transparent;}
+.hero {position:relative; overflow:hidden; background:linear-gradient(115deg,#14233E,#173B70 65%,#075985); border:1px solid #385A83; border-radius:24px; padding:32px; margin-bottom:18px; box-shadow:0 18px 45px #0005;}
+.hero:after {content:""; position:absolute; right:-50px; top:-100px; width:300px; height:300px; border:1px solid #7DD3FC55; border-radius:50%; box-shadow:0 0 0 25px #7DD3FC12,0 0 0 50px #7DD3FC0B; pointer-events:none;}
+.eyebrow {font-size:.75rem; letter-spacing:.16em; color:#BAE6FD; font-weight:700;}
+.hero h1 {font-size:clamp(2rem,5vw,3.3rem); letter-spacing:-.05em; margin:8px 0; color:#F8FAFC; padding:0;}
+.hero h1 span {color:#7DD3FC;} .hero sup {font-size:.42em; color:#BAE6FD; margin-left:5px;}
+.hero p {color:#D6E6F8; margin:0; max-width:85%;}
+.result,.card,[data-testid="stMetric"],[data-testid="stPlotlyChart"] {background:linear-gradient(145deg,#192A42,#101B2E); border:1px solid #2C405A; border-radius:18px; box-shadow:0 10px 26px #0004,inset 0 1px 0 #FFFFFF0B;}
+.result {padding:22px 26px; border-left:5px solid; margin:8px 0 16px;}
+.result h2 {margin:0; padding:0; font-size:1.8rem;} .result p {color:#CBD5E1; margin:8px 0 0; line-height:1.6;}
+.high {border-left-color:#FB7185;} .high h2 {color:#FB7185;} .low {border-left-color:#34D399;} .low h2 {color:#34D399;}
+.card {padding:24px 12px; text-align:center; border-top:4px solid; transition:transform .2s,box-shadow .2s;}
+.card:hover {transform:translateY(-5px); box-shadow:0 18px 32px #0006,0 0 20px #38BDF822;}
+.card h4 {color:#E2E8F0; margin:0; padding:0; font-size:1rem;} .card .v {font-size:1.5rem; font-weight:800; margin:10px 0;} .card .s {color:#B6C5D8; font-size:.85rem;}
+[data-testid="stMetric"] {padding:16px;} [data-testid="stMetricValue"] {font-weight:700; font-size:clamp(1.4rem,2.5vw,2rem);}
+[data-testid="stPlotlyChart"] {padding:10px; overflow:hidden;}
+.stTabs [data-baseweb="tab-list"] {gap:6px; background:#101B2E; padding:6px; border-radius:12px; overflow-x:auto;}
+.stTabs [data-baseweb="tab"] {padding:10px 14px; border-radius:8px; font-weight:600; white-space:nowrap;}
+.stTabs [aria-selected="true"] {background:#203B58; color:#7DD3FC;}
+.footer {text-align:center; color:#A8B8CD; font-size:.82rem; margin-top:30px; padding:18px; border-top:1px solid #26364E;}
+@media(max-width:768px){.block-container{padding-left:1rem;padding-right:1rem;} .hero{padding:22px;} .result{padding:16px;} .card{padding:16px 8px;}}
+@media(prefers-reduced-motion:reduce){.card{transition:none;} .card:hover{transform:none;}}
