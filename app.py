@@ -5,16 +5,17 @@ import pandas as pd
 import joblib
 import streamlit as st
 import plotly.graph_objects as go
+import market_ui as ui
 
 st.set_page_config(page_title="NiftyPulse", page_icon="📈", layout="wide")
 
 # ---------- Easy names and one-line meanings for each feature ----------
 NAMES = {
-    "Vol_20": "20-day jumpiness", "Vol_5": "5-day jumpiness",
-    "Range": "Today's swing", "MA_Ratio": "Price vs average",
-    "RSI": "RSI (speed meter)", "Return": "Today's move",
+    "Vol_20": "20-day volatility", "Vol_5": "5-day volatility",
+    "Range": "Intraday range", "MA_Ratio": "Price / 20-day SMA",
+    "RSI": "Relative strength index", "Return": "Today's move",
     "Return_lag1": "Yesterday's move", "Return_lag2": "Move 2 days ago",
-    "P/E": "P/E (how costly)", "P/B": "P/B (price vs assets)",
+    "P/E": "Price / earnings", "P/B": "Price / book",
     "Div Yield": "Dividend yield",
 }
 MEANING = {
@@ -170,13 +171,13 @@ with st.sidebar:
     chosen = st.date_input("Trading date", value=dates.iloc[-1],
                            min_value=dates.iloc[0], max_value=dates.iloc[-1])
     cut = st.slider("Risk threshold (%)", 30, 70, 50, 5,
-                    help="Above this chance = High Risk. Lower it to catch more risky weeks.")
+                    help="Scores at or above this threshold are classified high risk.")
     st.caption("Lower threshold → higher Recall, more false alarms.")
     st.divider()
     if new_rows > 0:
         st.caption(f"✅ Data till **{dates.iloc[-1]}** (+{new_rows} days from Yahoo Finance)")
     else:
-        st.caption(f"ℹ️ Data till **{dates.iloc[-1]}**. Go online to load newer days.")
+        st.caption(f"ℹ️ Data till **{dates.iloc[-1]}**. No newer rows retrieved; data may be stale.")
 
 st.markdown("""
 <div class="hero">
@@ -204,11 +205,21 @@ votes_high = sum(p >= cut for p in probs.values())
 label, css = ("HIGH RISK", "high") if avg >= cut else ("LOW RISK", "low")
 meaning = "The model ensemble is at or above the selected risk threshold." if avg >= cut else "The model ensemble is below the selected risk threshold."
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs(["Overview", "Market charts", "Risk drivers",
-                                        "Model lab", "About"])
+history = df.loc[:pos].copy()
+st.caption(f"Selected session: {row.Date.date()} | Latest available: {dates.iloc[-1]} | Daily data, not streaming | {len(probs)} of 3 models available")
+page = st.sidebar.radio("Workspace", ["Market overview", "AI risk outlook", "Technical analysis", "Risk analytics", "Fundamentals", "Risk drivers", "Model laboratory", "Data explorer", "Methodology"])
+if page == "Market overview":
+    st.metric("NIFTY 50 · closing level", f"{row.Close:,.2f}", f"{row.Return:+.2f}%")
+    ui.overview(history, row, csv_end, style_chart)
+    trend = go.Figure(go.Scatter(x=history.tail(126).Date,y=history.tail(126).Close,fill="tozeroy",line=dict(color="#38BDF8")))
+    trend.update_layout(title="Closing levels · recent sessions",height=350,yaxis_rangemode="normal")
+    st.plotly_chart(style_chart(trend),use_container_width=True)
+if page == "Risk analytics": ui.risk(history, style_chart)
+if page == "Fundamentals": ui.fundamentals(row,csv_end)
+if page == "Data explorer": ui.explorer(history)
 
 # ----- Tab 1: prediction -----
-with tab1:
+if page == "AI risk outlook":
     st.caption("01 / MARKET OVERVIEW")
     st.markdown(f"""
     <div class="result {css}">
@@ -249,42 +260,45 @@ with tab1:
         st.info(f"What actually happened in the next 5 days: **{'High Risk' if actual_high else 'Low Risk'}** ({ok})")
 
 # ----- Tab 2: charts -----
-with tab2:
-    st.caption("02 / PRICE ACTION")
-    st.subheader("Market trends")
-    recent = df[df["Date"] <= row["Date"]].tail(120)
-    line = go.Figure(go.Scatter(x=recent["Date"], y=recent["Close"], mode="lines",
-                                line=dict(color="#38BDF8", width=2)))
-    line.update_layout(title="Nifty 50 closing price (last 120 days)", height=300,
-                       margin=dict(l=10, r=10, t=40, b=10), yaxis_title="Close")
-    st.plotly_chart(style_chart(line), use_container_width=True)
+if page == "Technical analysis":
+    ui.technical(history, style_chart)
+    with st.expander("Illustrative five-session price range"):
+        st.caption("Volatility-based illustration, not a model price forecast or confidence interval. Weekday dates may include exchange holidays.")
+        st.caption("02 / PRICE ACTION")
+        st.subheader("Market trends")
+        recent = df[df["Date"] <= row["Date"]].tail(120)
+        line = go.Figure(go.Scatter(x=recent["Date"], y=recent["Close"], mode="lines",
+                                    line=dict(color="#38BDF8", width=2)))
+        line.update_layout(title="Nifty 50 closing price (last 120 days)", height=300,
+                           margin=dict(l=10, r=10, t=40, b=10), yaxis_title="Close")
+        st.plotly_chart(style_chart(line), use_container_width=True)
 
-    last60 = recent.tail(60)
-    future = pd.bdate_range(row["Date"] + pd.Timedelta(days=1), periods=5)
-    move = row["Vol_20"] * (5 ** 0.5) / 100          # typical 5-day move
-    upper, lower = row["Close"] * (1 + move), row["Close"] * (1 - move)
-    zone = "#FB7185" if avg >= cut else "#34D399"
+        last60 = recent.tail(60)
+        future = pd.bdate_range(row["Date"] + pd.Timedelta(days=1), periods=5)
+        move = row["Vol_20"] * (5 ** 0.5) / 100          # typical 5-day move
+        upper, lower = row["Close"] * (1 + move), row["Close"] * (1 - move)
+        zone = "#FB7185" if avg >= cut else "#34D399"
 
-    candle = go.Figure(go.Candlestick(
-        x=last60["Date"], open=last60["Open"], high=last60["High"], low=last60["Low"],
-        close=last60["Close"], name="Nifty 50",
-        increasing_line_color="#34D399", decreasing_line_color="#FB7185"))
-    candle.add_vrect(x0=future[0] - pd.Timedelta(hours=12), x1=future[-1] + pd.Timedelta(hours=12),
-                     fillcolor=zone, opacity=0.12, line_width=0,
-                     annotation_text=f"Next 5 days: {label}", annotation_position="top left")
-    candle.add_trace(go.Scatter(x=[row["Date"], future[-1], future[-1], row["Date"]],
-                                y=[row["Close"], upper, lower, row["Close"]], fill="toself",
-                                fillcolor=zone, opacity=0.25, line=dict(color=zone, dash="dot"),
-                                name="Illustrative range", hoverinfo="skip"))
-    candle.update_layout(title="Candle chart with 5-day risk forecast", height=430,
-                         xaxis_rangeslider_visible=False, margin=dict(l=10, r=10, t=40, b=10),
-                         legend=dict(orientation="h", y=-0.15))
-    st.plotly_chart(style_chart(candle), use_container_width=True)
-    st.caption(f"Illustrative range for the next 5 days: **{lower:,.0f}** to **{upper:,.0f}**. "
-               "A rough range, not an exact price prediction.")
+        candle = go.Figure(go.Candlestick(
+            x=last60["Date"], open=last60["Open"], high=last60["High"], low=last60["Low"],
+            close=last60["Close"], name="Nifty 50",
+            increasing_line_color="#34D399", decreasing_line_color="#FB7185"))
+        candle.add_vrect(x0=future[0] - pd.Timedelta(hours=12), x1=future[-1] + pd.Timedelta(hours=12),
+                         fillcolor=zone, opacity=0.12, line_width=0,
+                         annotation_text=f"Next 5 days: {label}", annotation_position="top left")
+        candle.add_trace(go.Scatter(x=[row["Date"], future[-1], future[-1], row["Date"]],
+                                    y=[row["Close"], upper, lower, row["Close"]], fill="toself",
+                                    fillcolor=zone, opacity=0.25, line=dict(color=zone, dash="dot"),
+                                    name="Illustrative range", hoverinfo="skip"))
+        candle.update_layout(title="Candles and illustrative volatility range", height=430,
+                             xaxis_rangeslider_visible=False, margin=dict(l=10, r=10, t=40, b=10),
+                             legend=dict(orientation="h", y=-0.15))
+        st.plotly_chart(style_chart(candle), use_container_width=True)
+        st.caption(f"Illustrative range for the next 5 days: **{lower:,.0f}** to **{upper:,.0f}**. "
+                   "A rough range, not an exact price prediction.")
 
 # ----- Tab 3: why -----
-with tab3:
+if page == "Risk drivers":
     st.caption("03 / EXPLAINABILITY")
     st.subheader("What drives the model?")
     st.caption("Global Random Forest feature importance, not a causal explanation of this prediction.")
@@ -298,7 +312,7 @@ with tab3:
         st.markdown(f"- **{NAMES.get(f, f)}** ({value_text(f, row[f])}): {MEANING.get(f, '')}")
 
 # ----- Tab 4: model comparison -----
-with tab4:
+if page == "Model laboratory":
     st.caption("04 / MODEL LAB")
     st.subheader("Test-set results (2019 to 2024)")
     st.dataframe(RESULTS.style.format(precision=3, na_rep="-")
@@ -309,12 +323,12 @@ with tab4:
     comp.update_layout(barmode="group", height=380, yaxis_range=[0, 1],
                        title="Accuracy, Recall and F1 by model", margin=dict(l=10, r=10, t=40, b=10))
     st.plotly_chart(style_chart(comp), use_container_width=True)
-    st.markdown("**Takeaway:** accuracy is close for all models. DNN gives the best Recall and AUC, "
-                "so it catches more risky weeks. Random Forest gives fewer false alarms.")
+    st.markdown("**Reported results:** L2 DNN has the highest accuracy; Basic DNN has the highest recall, F1 and AUC; Random Forest has the highest precision among the trained models. These are historical test results, not guarantees of future performance.")
 
 # ----- Tab 5: about -----
-with tab5:
+if page == "Methodology":
     st.caption("05 / PROJECT NOTES")
+    st.info("Risk means future realized volatility above the saved training threshold, not direction of price or probability of losing money. Model scores are not calibrated. Historical evaluations are reported from the original project and have not been rerun.")
     st.subheader("Behind NiftyPulse")
     a, b = st.columns(2)
     a.markdown("""
@@ -322,11 +336,12 @@ with tab5:
 Predict if the next 5 trading days will be High or Low Risk.
 
 **Data**
-Nifty 50 daily data, 2000 to 2024 (Kaggle), 10 features.
+Bundled Nifty 50 daily data, 2000 to January 2024; newer daily prices from Yahoo Finance.
 
 **Target**
-High Risk = next-5-day volatility above the training median (0.947%).
+High Risk = next-5-day volatility above the training median (saved training threshold).
 """)
+    st.caption(f"Saved target threshold: {threshold:.3f}% | {len(features)} model features")
     b.markdown("""
 **Models**
 - Random Forest: 100 trees, depth 4
