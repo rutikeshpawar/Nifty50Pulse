@@ -7,6 +7,17 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-Completed-green)
 
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://nifty50pulse.streamlit.app)
+
+## 🌐 Live Application
+
+Experience NiftyPulse50 directly in your browser without installing any dependencies.
+
+🚀 **[Launch NiftyPulse50](https://nifty50pulse.streamlit.app)**
+
+> The application is hosted on Streamlit Community Cloud. Initial loading may take some time if the application is inactive.
+
 ## 📌 Project Overview
 
 NiftyPulse50 is an AI-powered financial risk prediction system that forecasts the risk of the NIFTY 50 index for the next five trading days using Machine Learning and Deep Learning techniques.
